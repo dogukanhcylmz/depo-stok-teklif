@@ -131,3 +131,87 @@ def get_layers(conn: Connection, company_id: str, warehouse_id: str, sku: str) -
         {"c": company_id, "w": warehouse_id, "sku": sku},
     ).all()
     return [(int(r.quantity), int(r.unit_cost_num), int(r.unit_cost_den)) for r in rows]
+
+
+def lock_levels(conn: Connection, company_id: str, warehouse_id: str, skus: list[str]) -> dict[str, dict]:
+    """Bir depodaki verilen ürünlerin stok satırlarını kilitler ve okur (sku -> satır).
+
+    Teklif kabulü ve iptali kullanır. Neden kilit: iki teklif aynı ürünü aynı anda
+    kabul ederse ikisi de "yeterli" görüp kullanılabilir stoğu aşabilirdi. FOR UPDATE
+    ile ikinci kabul birincinin commit'ini bekler ve güncel `reserved` değerini görür.
+
+    Kilit sırası: satırlar sku SIRASIYLA kilitlenir (ORDER BY ... FOR UPDATE satırları
+    sırayla kilitler). Yeniden hesap aynı ürünün satırlarını warehouse_id sırasıyla
+    kilitler; ikisi birlikte genel (sku, warehouse_id) sırasını izler, bu yüzden
+    kabul-kabul ve kabul-yeniden hesap arasında kilitlenme (deadlock) oluşmaz.
+
+    Hiç hareketi olmayan ürünün satırı yoktur; sözlükte bulunmaz (eldeki = 0).
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT sku, on_hand, reserved
+              FROM stock_levels
+             WHERE company_id = :c AND warehouse_id = :w AND sku = ANY(:skus)
+             ORDER BY sku
+               FOR UPDATE
+            """
+        ),
+        {"c": company_id, "w": warehouse_id, "skus": sorted(set(skus))},
+    ).all()
+    return {r.sku: {"on_hand": int(r.on_hand), "reserved": int(r.reserved)} for r in rows}
+
+
+def add_reserved(conn: Connection, company_id: str, warehouse_id: str, sku: str, delta: int) -> None:
+    """Rezerve miktarını `delta` kadar değiştirir (kabulde +, iptalde -).
+
+    Çağıran satırı lock_levels ile kilitlemiş olmalı. `reserved >= 0` CHECK kısıtı
+    hatalı bir iptalin rezervi eksiye düşürmesini veritabanı düzeyinde engeller.
+    """
+    conn.execute(
+        text(
+            """
+            UPDATE stock_levels
+               SET reserved = reserved + :d, updated_at = now()
+             WHERE company_id = :c AND warehouse_id = :w AND sku = :sku
+            """
+        ),
+        {"d": delta, "c": company_id, "w": warehouse_id, "sku": sku},
+    )
+
+
+def get_positions(conn: Connection, company_id: str, warehouse_id: str,
+                  skus: list[str]) -> dict[str, tuple[int, list[tuple[int, int, int]]]]:
+    """Teklif hesabı için: sku -> (eldeki, FIFO partileri [(adet, pay, payda)], eskiden yeniye).
+
+    İki sorgu (özet + partiler) aynı anlık görüntüden okunmalıdır; çağıran bunu
+    REPEATABLE READ transaction'ında çalıştırır (bkz. services/quotes.py).
+    """
+    levels = conn.execute(
+        text(
+            """
+            SELECT sku, on_hand FROM stock_levels
+             WHERE company_id = :c AND warehouse_id = :w AND sku = ANY(:skus)
+            """
+        ),
+        {"c": company_id, "w": warehouse_id, "skus": list(skus)},
+    ).all()
+    layers = conn.execute(
+        text(
+            """
+            SELECT sku, quantity, unit_cost_num, unit_cost_den
+              FROM stock_layers
+             WHERE company_id = :c AND warehouse_id = :w AND sku = ANY(:skus)
+             ORDER BY sku, seq
+            """
+        ),
+        {"c": company_id, "w": warehouse_id, "skus": list(skus)},
+    ).all()
+    result: dict[str, tuple[int, list[tuple[int, int, int]]]] = {
+        r.sku: (int(r.on_hand), []) for r in levels
+    }
+    for layer in layers:
+        result.setdefault(layer.sku, (0, []))[1].append(
+            (int(layer.quantity), int(layer.unit_cost_num), int(layer.unit_cost_den))
+        )
+    return result

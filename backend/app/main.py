@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import catalog, errors, movements, stock
+from app.api import catalog, errors, movements, quotes, stock
 from app.api.json import DecimalJSONResponse
 from app.config import WORKER_ENABLED
 from app.worker import RecalcWorker
@@ -52,6 +52,7 @@ errors.register(app)
 app.include_router(catalog.router)    # /me, /warehouses, /products, /customers
 app.include_router(movements.router)  # POST /movements
 app.include_router(stock.router)      # GET /stock/...
+app.include_router(quotes.router)     # /quotes, accept, cancel
 
 
 @app.get("/health")

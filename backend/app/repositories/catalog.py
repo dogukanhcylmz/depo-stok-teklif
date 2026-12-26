@@ -101,3 +101,47 @@ def list_customers(conn: Connection, company_id: str) -> list[dict]:
         {"c": company_id},
     ).all()
     return [{"id": r.id, "name": r.name, "discountPercent": r.discount_percent} for r in rows]
+
+
+def get_customer(conn: Connection, company_id: str, customer_id: str) -> dict | None:
+    """Tek alıcı ve indirimi; başka şirketin alıcısı da "yok" sayılır (None)."""
+    row = conn.execute(
+        text(
+            "SELECT id, name, discount_percent FROM customers WHERE company_id = :c AND id = :id"
+        ),
+        {"c": company_id, "id": customer_id},
+    ).one_or_none()
+    return None if row is None else row._asdict()
+
+
+def get_prices(conn: Connection, company_id: str, skus: list[str]) -> dict[str, dict]:
+    """Teklif hesabı için ürünlerin fiyat bilgisi ve kademeleri (sku -> sözlük).
+
+    Yalnızca istenen ve bu şirkete ait ürünler döner; listede olmayan sku
+    "bilinmeyen ürün"dür. Kademeler minQuantity artan sırada.
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT sku, pack_size, list_price, vat_percent
+              FROM products
+             WHERE company_id = :c AND sku = ANY(:skus)
+            """
+        ),
+        {"c": company_id, "skus": list(skus)},
+    ).all()
+    tiers = conn.execute(
+        text(
+            """
+            SELECT sku, min_quantity, discount_percent
+              FROM price_tiers
+             WHERE company_id = :c AND sku = ANY(:skus)
+             ORDER BY sku, min_quantity
+            """
+        ),
+        {"c": company_id, "skus": list(skus)},
+    ).all()
+    result = {r.sku: {**r._asdict(), "tiers": []} for r in rows}
+    for t in tiers:
+        result[t.sku]["tiers"].append((t.min_quantity, t.discount_percent))
+    return result
