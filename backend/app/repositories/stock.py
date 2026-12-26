@@ -1,0 +1,133 @@
+"""Türetilmiş stok tabloları: stock_levels (özet) ve stock_layers (FIFO partileri).
+
+Bu tablolar hareketlerden yeniden üretilebilir; asıl kaynak `movements`'tır.
+İstisna: `stock_levels.reserved` hareketlerden türemez, yalnızca teklif kabul/iptal
+ile değişir; bu yüzden yeniden hesap onu ASLA ezmez.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from sqlalchemy import Connection, text
+
+
+@dataclass(frozen=True)
+class LevelWrite:
+    """Bir depodaki bir ürünün yeniden hesaplanmış durumu (yazılmaya hazır)."""
+
+    warehouse_id: str
+    on_hand: int
+    stock_value: Decimal                   # en sonda 2 haneye yuvarlanmış
+    movement_count: int
+    layers: list[tuple[int, int, int]]     # (adet, birim maliyet payı, paydası), eskiden yeniye
+
+
+def write_recalculated(conn: Connection, company_id: str, sku: str, levels: list[LevelWrite]) -> None:
+    """Bir ürünün tüm depolardaki sonucunu yazar.
+
+    - stock_levels upsert edilir; `reserved` sütunu korunur.
+    - O ürünün partileri silinip yeniden yazılır (sonuç her seferinde baştan hesaplanır).
+    - Satırlar warehouse_id SIRASIYLA kilitlenir: aynı satırları kilitleyen teklif
+      kabulüyle aynı sırayı izlemek kilitlenmeyi (deadlock) önler.
+    """
+    ordered = sorted(levels, key=lambda lv: lv.warehouse_id)
+    for lv in ordered:
+        conn.execute(
+            text(
+                """
+                INSERT INTO stock_levels (company_id, warehouse_id, sku, on_hand,
+                                          stock_value, movement_count, updated_at)
+                VALUES (:c, :w, :sku, :on_hand, :value, :count, now())
+                ON CONFLICT (company_id, warehouse_id, sku) DO UPDATE
+                   SET on_hand = EXCLUDED.on_hand,
+                       stock_value = EXCLUDED.stock_value,
+                       movement_count = EXCLUDED.movement_count,
+                       updated_at = now()
+                   -- reserved bilerek güncellenmiyor: yalnızca kabul/iptal değiştirir.
+                """
+            ),
+            {
+                "c": company_id,
+                "w": lv.warehouse_id,
+                "sku": sku,
+                "on_hand": lv.on_hand,
+                "value": lv.stock_value,
+                "count": lv.movement_count,
+            },
+        )
+
+    conn.execute(
+        text("DELETE FROM stock_layers WHERE company_id = :c AND sku = :sku"),
+        {"c": company_id, "sku": sku},
+    )
+    for lv in ordered:
+        for seq, (quantity, num, den) in enumerate(lv.layers, start=1):
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO stock_layers (company_id, warehouse_id, sku, seq,
+                                              quantity, unit_cost_num, unit_cost_den)
+                    VALUES (:c, :w, :sku, :seq, :q, :num, :den)
+                    """
+                ),
+                {"c": company_id, "w": lv.warehouse_id, "sku": sku, "seq": seq,
+                 "q": quantity, "num": num, "den": den},
+            )
+
+
+def get_level(conn: Connection, company_id: str, warehouse_id: str, sku: str) -> dict | None:
+    """Tek stok kaydı (GET /stock/{warehouseId}/{sku}). Birincil anahtarla tek satır."""
+    row = conn.execute(
+        text(
+            """
+            SELECT warehouse_id, sku, on_hand, reserved, stock_value, movement_count
+              FROM stock_levels
+             WHERE company_id = :c AND warehouse_id = :w AND sku = :sku
+            """
+        ),
+        {"c": company_id, "w": warehouse_id, "sku": sku},
+    ).first()
+    return None if row is None else row._asdict()
+
+
+def list_for_warehouse(conn: Connection, company_id: str, warehouse_id: str) -> list[dict]:
+    """Depodaki bütün ürünler; hiç hareketi olmayan ürün de 0 ile listelenir (stok ekranı).
+
+    products'tan LEFT JOIN: ekran, henüz stoğu olmayan ürünü de görebilsin.
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT p.sku, p.name,
+                   COALESCE(s.on_hand, 0)        AS on_hand,
+                   COALESCE(s.reserved, 0)       AS reserved,
+                   COALESCE(s.stock_value, 0)    AS stock_value,
+                   COALESCE(s.movement_count, 0) AS movement_count
+              FROM products p
+              LEFT JOIN stock_levels s
+                     ON s.company_id = p.company_id AND s.sku = p.sku
+                    AND s.warehouse_id = :w
+             WHERE p.company_id = :c
+             ORDER BY p.sku
+            """
+        ),
+        {"c": company_id, "w": warehouse_id},
+    ).all()
+    return [row._asdict() for row in rows]
+
+
+def get_layers(conn: Connection, company_id: str, warehouse_id: str, sku: str) -> list[tuple[int, int, int]]:
+    """Depoda kalan FIFO partileri, eskiden yeniye: (adet, maliyet payı, paydası)."""
+    rows = conn.execute(
+        text(
+            """
+            SELECT quantity, unit_cost_num, unit_cost_den
+              FROM stock_layers
+             WHERE company_id = :c AND warehouse_id = :w AND sku = :sku
+             ORDER BY seq
+            """
+        ),
+        {"c": company_id, "w": warehouse_id, "sku": sku},
+    ).all()
+    return [(int(r.quantity), int(r.unit_cost_num), int(r.unit_cost_den)) for r in rows]
