@@ -1,0 +1,66 @@
+{
+  "companies": [
+    {
+      "id": "sirket-a",
+      "name": "Örnek Elektrik A.Ş.",
+      "apiKey": "test-anahtar-sirket-a",
+      "minMarginPercent": 15,
+      "warehouses": [
+        { "id": "ank", "name": "Ankara Depo" },
+        { "id": "ist", "name": "İstanbul Depo" }
+      ],
+      "products": [
+        {
+          "sku": "CVT-100", "name": "Cıvata M8", "packSize": 12, "listPrice": 5.19, "vatPercent": 20,
+          "priceTiers": [
+            { "minQuantity": 1, "discountPercent": 0 },
+            { "minQuantity": 36, "discountPercent": 5 },
+            { "minQuantity": 120, "discountPercent": 10 }
+          ]
+        },
+        {
+          "sku": "KBL-110", "name": "Kablo pabucu", "packSize": 25, "listPrice": 20.00, "vatPercent": 20,
+          "priceTiers": [
+            { "minQuantity": 1, "discountPercent": 0 },
+            { "minQuantity": 50, "discountPercent": 7.5 },
+            { "minQuantity": 200, "discountPercent": 12 }
+          ]
+        },
+        {
+          "sku": "KLM-025", "name": "Klemens etiketi", "packSize": 50, "listPrice": 2.35, "vatPercent": 10,
+          "priceTiers": [
+            { "minQuantity": 1, "discountPercent": 0 },
+            { "minQuantity": 100, "discountPercent": 4 }
+          ]
+        }
+      ],
+      "customers": [
+        { "id": "mus-1", "name": "Örnek Alıcı 1", "discountPercent": 8.5 },
+        { "id": "mus-2", "name": "Örnek Alıcı 2", "discountPercent": 0 },
+        { "id": "mus-3", "name": "Örnek Alıcı 3", "discountPercent": 45 }
+      ]
+    },
+    {
+      "id": "sirket-b",
+      "name": "Deneme Ticaret Ltd. Şti.",
+      "apiKey": "test-anahtar-sirket-b",
+      "minMarginPercent": 10,
+      "warehouses": [
+        { "id": "izm", "name": "İzmir Depo" },
+        { "id": "brs", "name": "Bursa Depo" }
+      ],
+      "products": [
+        {
+          "sku": "CVT-100", "name": "Cıvata M8", "packSize": 20, "listPrice": 6.40, "vatPercent": 20,
+          "priceTiers": [
+            { "minQuantity": 1, "discountPercent": 0 },
+            { "minQuantity": 100, "discountPercent": 6 }
+          ]
+        }
+      ],
+      "customers": [
+        { "id": "mus-b1", "name": "Deneme Alıcı 1", "discountPercent": 3 }
+      ]
+    }
+  ]
+}

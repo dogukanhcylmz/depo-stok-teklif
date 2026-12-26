@@ -1,0 +1,159 @@
+[
+  {
+    "request": {
+      "quoteId": "orn-tkl-01",
+      "customerId": "mus-1",
+      "warehouseId": "ist",
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "quantity": 65,
+          "unit": "ADET"
+        },
+        {
+          "sku": "CVT-100",
+          "quantity": 3,
+          "unit": "ADET"
+        }
+      ]
+    },
+    "expected": {
+      "quoteId": "orn-tkl-01",
+      "status": "Open",
+      "requiresApproval": false,
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "net": 1100.29
+        },
+        {
+          "sku": "CVT-100",
+          "net": 14.25
+        }
+      ],
+      "netTotal": 1114.54,
+      "vatTotal": 222.91,
+      "grandTotal": 1337.45
+    }
+  },
+  {
+    "request": {
+      "quoteId": "orn-tkl-02",
+      "customerId": "mus-2",
+      "warehouseId": "ank",
+      "lines": [
+        {
+          "sku": "CVT-100",
+          "quantity": 3,
+          "unit": "KOLI"
+        },
+        {
+          "sku": "KLM-025",
+          "quantity": 37,
+          "unit": "ADET"
+        },
+        {
+          "sku": "KBL-110",
+          "quantity": 2,
+          "unit": "KOLI"
+        }
+      ]
+    },
+    "expected": {
+      "quoteId": "orn-tkl-02",
+      "status": "Open",
+      "requiresApproval": false,
+      "lines": [
+        {
+          "sku": "CVT-100",
+          "net": 177.5
+        },
+        {
+          "sku": "KLM-025",
+          "net": 86.95
+        },
+        {
+          "sku": "KBL-110",
+          "net": 925.0
+        }
+      ],
+      "netTotal": 1189.45,
+      "vatTotal": 229.2,
+      "grandTotal": 1418.65
+    }
+  },
+  {
+    "request": {
+      "quoteId": "orn-tkl-03",
+      "customerId": "mus-3",
+      "warehouseId": "ist",
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "quantity": 20,
+          "unit": "ADET"
+        },
+        {
+          "sku": "CVT-100",
+          "quantity": 10,
+          "unit": "ADET"
+        }
+      ]
+    },
+    "expected": {
+      "quoteId": "orn-tkl-03",
+      "status": "Open",
+      "requiresApproval": true,
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "net": 220.0
+        },
+        {
+          "sku": "CVT-100",
+          "net": 28.55
+        }
+      ],
+      "netTotal": 248.55,
+      "vatTotal": 49.71,
+      "grandTotal": 298.26
+    }
+  },
+  {
+    "request": {
+      "quoteId": "orn-tkl-04",
+      "customerId": "mus-1",
+      "warehouseId": "ist",
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "quantity": 10,
+          "unit": "ADET"
+        },
+        {
+          "sku": "KLM-025",
+          "quantity": 2,
+          "unit": "KOLI"
+        }
+      ]
+    },
+    "expected": {
+      "quoteId": "orn-tkl-04",
+      "status": "Open",
+      "requiresApproval": true,
+      "lines": [
+        {
+          "sku": "KBL-110",
+          "net": 183.0
+        },
+        {
+          "sku": "KLM-025",
+          "net": 206.42
+        }
+      ],
+      "netTotal": 389.42,
+      "vatTotal": 57.24,
+      "grandTotal": 446.66
+    }
+  }
+]

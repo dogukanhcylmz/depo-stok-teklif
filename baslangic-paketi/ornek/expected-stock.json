@@ -1,0 +1,56 @@
+[
+  {
+    "warehouseId": "ank",
+    "sku": "CVT-100",
+    "onHand": 44,
+    "reserved": 0,
+    "available": 44,
+    "stockValue": 123.31,
+    "movementCount": 5
+  },
+  {
+    "warehouseId": "ist",
+    "sku": "CVT-100",
+    "onHand": 68,
+    "reserved": 0,
+    "available": 68,
+    "stockValue": 185.54,
+    "movementCount": 4
+  },
+  {
+    "warehouseId": "ank",
+    "sku": "KBL-110",
+    "onHand": 160,
+    "reserved": 0,
+    "available": 160,
+    "stockValue": 1800.0,
+    "movementCount": 4
+  },
+  {
+    "warehouseId": "ist",
+    "sku": "KBL-110",
+    "onHand": 160,
+    "reserved": 0,
+    "available": 160,
+    "stockValue": 1664.5,
+    "movementCount": 3
+  },
+  {
+    "warehouseId": "ank",
+    "sku": "KLM-025",
+    "onHand": 50,
+    "reserved": 0,
+    "available": 50,
+    "stockValue": 70.0,
+    "movementCount": 4
+  },
+  {
+    "warehouseId": "ist",
+    "sku": "KLM-025",
+    "onHand": 30,
+    "reserved": 0,
+    "available": 30,
+    "stockValue": 44.0,
+    "movementCount": 2
+  }
+]

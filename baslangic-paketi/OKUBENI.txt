@@ -1,0 +1,23 @@
+BAŞLANGIÇ PAKETİ - Depo, Stok ve Teklif Servisi
+
+Kurallar Word dosyasındadır. Bu not yalnızca alanları ve çalıştırmayı açıklar.
+
+seed.json
+- minMarginPercent, vatPercent ve discountPercent yüzdedir: 7.5, yüzde 7,5 demektir.
+- listPrice bir adedin KDV hariç liste fiyatıdır.
+- packSize bir kolideki adettir.
+- priceTiers: satırın adet karşılığını aşmayan en büyük minQuantity kademesi geçerlidir.
+- Ürünler ve alıcılar şirkete aittir. Aynı sku iki şirkette farklı özellikte olabilir.
+- API anahtarları yalnızca bu görev için uydurulmuş örneklerdir.
+
+ornek/
+- movements.json, expected-stock.json ve quotes.json ilk şirkete (sirket-a) aittir.
+- expected-stock.json, hareketlerin tamamı işlendikten sonraki durumdur.
+- quotes.json içinde her kaydın "request" bölümü gönderilir, "expected" bölümü beklenen yanıttır.
+- Teklifler hareketlerden sonra gönderilir.
+
+ornek_kontrol.py
+- Servisi boş veritabanıyla açın, sonra: python ornek_kontrol.py
+- Varsayılan adresler http://localhost:8081 ve http://localhost:8082
+
+Tüm veriler uydurmadır.
