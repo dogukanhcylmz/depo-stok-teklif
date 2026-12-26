@@ -8,6 +8,7 @@ from typing import Any
 from sqlalchemy import Connection, text
 
 from app.domain.movement_input import Rejection, ValidMovement
+from app.domain.text import make_storable
 
 
 def insert_if_new(conn: Connection, company_id: str, movement: ValidMovement) -> bool:
@@ -70,8 +71,8 @@ def _json_safe(value: Any) -> Any:
     """Reddedilen ham yükü jsonb'ye yazılabilir hâle getirir.
 
     Neden: ham yük tam da bozuk olduğu için reddedildi; içinde NaN/Infinity
-    (JSON standardı dışı, jsonb kabul etmez) veya NUL karakter (\\u0000, jsonb
-    kabul etmez) olabilir. Bunlar metne çevrilmezse denetim kaydını yazmak tüm
+    (JSON standardı dışı, jsonb kabul etmez), NUL karakter (\\u0000) veya tek başına
+    vekil karakter (\\ud800; UTF-8'e kodlanamaz) olabilir. Bunlar metne çevrilmezse denetim kaydını yazmak tüm
     transaction'ı düşürür ve dizideki geçerli hareketler de kaybolurdu.
     """
     if isinstance(value, dict):
@@ -90,8 +91,9 @@ def _json_safe(value: Any) -> Any:
 
 
 def _strip_nul(text_value: str) -> str:
-    """PostgreSQL text/jsonb NUL karakter saklayamaz; görünür kaçış dizisine çevrilir."""
-    return text_value.replace("\x00", "\\u0000")
+    """PostgreSQL text/jsonb NUL ve tek başına vekil karakter saklayamaz; görünür kaçış
+    dizisine çevrilir (bkz. domain/text.py)."""
+    return make_storable(text_value)
 
 
 def load_for_replay(conn: Connection, company_id: str, sku: str) -> list[dict[str, Any]]:

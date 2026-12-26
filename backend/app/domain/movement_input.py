@@ -22,6 +22,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.domain.fifo import COUNT, MOVEMENT_TYPES, RECEIPT, TRANSFER
+from app.domain.text import is_storable
 
 UNITS = ("ADET", "KOLI")
 
@@ -74,8 +75,9 @@ def validate(raw: Any, warehouse_ids: set[str], pack_sizes: dict[str, int]) -> V
     pack_sizes:    isteği yapan şirketin ürünleri -> koli içi adet.
     """
     movement_id = raw.get("movementId") if isinstance(raw, dict) else None
-    # NUL karakterli metin PostgreSQL text sütununa yazılamaz; böyle bir id geçersizdir.
-    if not isinstance(movement_id, str) or not movement_id.strip() or "\x00" in movement_id:
+    # NUL veya tek başına vekil karakter içeren metin PostgreSQL text sütununa
+    # yazılamaz (bkz. domain/text.py); böyle bir id geçersizdir.
+    if not isinstance(movement_id, str) or not movement_id.strip() or not is_storable(movement_id):
         movement_id = None
     try:
         return _validate(raw, movement_id, warehouse_ids, pack_sizes)
