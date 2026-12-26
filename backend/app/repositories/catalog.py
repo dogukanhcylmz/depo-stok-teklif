@@ -25,6 +25,30 @@ def get_warehouse(conn: Connection, company_id: str, warehouse_id: str) -> dict 
     return None if row is None else {"id": row.id, "name": row.name}
 
 
+def warehouse_ids(conn: Connection, company_id: str) -> set[str]:
+    """Şirketin depo id'leri (hareket doğrulamasında: başka şirketin deposu burada yoktur)."""
+    rows = conn.execute(
+        text("SELECT id FROM warehouses WHERE company_id = :c"), {"c": company_id}
+    ).all()
+    return {r.id for r in rows}
+
+
+def pack_sizes(conn: Connection, company_id: str) -> dict[str, int]:
+    """Şirketin ürünleri -> koli içi adet (KOLI'yi adede çevirmek için)."""
+    rows = conn.execute(
+        text("SELECT sku, pack_size FROM products WHERE company_id = :c"), {"c": company_id}
+    ).all()
+    return {r.sku: r.pack_size for r in rows}
+
+
+def product_exists(conn: Connection, company_id: str, sku: str) -> bool:
+    """Ürün bu şirkete ait mi (başka şirketin ürünü de "yok" sayılır)."""
+    return conn.execute(
+        text("SELECT 1 FROM products WHERE company_id = :c AND sku = :sku"),
+        {"c": company_id, "sku": sku},
+    ).first() is not None
+
+
 def list_products(conn: Connection, company_id: str) -> list[dict]:
     """Şirketin ürünleri ve her ürünün fiyat kademeleri (minQuantity artan sırada).
 
