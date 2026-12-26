@@ -1,104 +1,55 @@
 """Ekranın ihtiyaç duyduğu salt-okunur ana veri uçları.
 
 Görev "ekranın ihtiyaç duyduğu ek uçlar size ait" diyor: teklif formunda alıcı,
-ürün ve depo seçmek için bu listeler gerekir. Her sorgu `company_id = :c` ile
-sınırlıdır; bir şirket yalnızca kendi ana verisini görür.
+ürün ve depo seçmek için bu listeler gerekir. Bu modül yalnızca HTTP katmanıdır;
+veri servis katmanından gelir, her okuma şirkete göre sınırlıdır.
+
+Uçlar DecimalJSONResponse'u doğrudan döndürür (fiyat/indirim alanları JSON'da
+sayı kalsın diye; ayrıntı app/api/json.py).
 """
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import text
+from fastapi import APIRouter, Depends
 
-from app.auth import Company, current_company
-from app.db import engine
-
+from app.api.deps import current_company
+from app.api.json import DecimalJSONResponse
+from app.domain.company import Company
+from app.services import catalog
 
 router = APIRouter()
 
 
 @router.get("/me")
-def me(company: Company = Depends(current_company)) -> dict:
+def me(company: Company = Depends(current_company)) -> DecimalJSONResponse:
     """Anahtarın ait olduğu şirket; ekran giriş anahtarını doğrulamak için kullanır."""
-    return {
-        "companyId": company.id,
-        "name": company.name,
-        "minMarginPercent": company.min_margin_percent,
-    }
+    return DecimalJSONResponse(
+        {
+            "companyId": company.id,
+            "name": company.name,
+            "minMarginPercent": company.min_margin_percent,
+        }
+    )
 
 
 @router.get("/warehouses")
-def warehouses(company: Company = Depends(current_company)) -> list[dict]:
+def warehouses(company: Company = Depends(current_company)) -> DecimalJSONResponse:
     """Şirketin depoları (stok ekranındaki depo seçimi için)."""
-    with engine.connect() as conn:
-        rows = conn.execute(
-            text("SELECT id, name FROM warehouses WHERE company_id = :c ORDER BY id"),
-            {"c": company.id},
-        ).all()
-    return [{"id": r.id, "name": r.name} for r in rows]
+    return DecimalJSONResponse(catalog.list_warehouses(company))
 
 
 @router.get("/warehouses/{warehouse_id}")
-def warehouse(warehouse_id: str, company: Company = Depends(current_company)) -> dict:
-    with engine.connect() as conn:
-        row = conn.execute(
-            text("SELECT id, name FROM warehouses WHERE company_id = :c AND id = :id"),
-            {"c": company.id, "id": warehouse_id},
-        ).one_or_none()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Depo bulunamadı")
-    return {"id": row.id, "name": row.name}
+def warehouse(
+    warehouse_id: str, company: Company = Depends(current_company)
+) -> DecimalJSONResponse:
+    """Tek depo. Yoksa ya da başka şirkete aitse 404 (servisteki NotFound)."""
+    return DecimalJSONResponse(catalog.get_warehouse(company, warehouse_id))
 
 
 @router.get("/products")
-def products(company: Company = Depends(current_company)) -> list[dict]:
-    """Şirketin ürünleri ve fiyat kademeleri.
-
-    Ürün ve kademe iki ayrı sorguyla okunup bellekte birleştirilir; JOIN ile
-    her kademe için ürün satırını tekrar etmekten daha sade.
-    """
-    with engine.connect() as conn:
-        rows = conn.execute(
-            text(
-                """
-                SELECT sku, name, pack_size, list_price, vat_percent
-                  FROM products WHERE company_id = :c ORDER BY sku
-                """
-            ),
-            {"c": company.id},
-        ).all()
-        tiers = conn.execute(
-            text(
-                """
-                SELECT sku, min_quantity, discount_percent
-                  FROM price_tiers WHERE company_id = :c ORDER BY sku, min_quantity
-                """
-            ),
-            {"c": company.id},
-        ).all()
-    by_sku: dict[str, list] = {}
-    for t in tiers:
-        by_sku.setdefault(t.sku, []).append(
-            {"minQuantity": t.min_quantity, "discountPercent": t.discount_percent}
-        )
-    return [
-        {
-            "sku": r.sku,
-            "name": r.name,
-            "packSize": r.pack_size,
-            "listPrice": r.list_price,
-            "vatPercent": r.vat_percent,
-            "priceTiers": by_sku.get(r.sku, []),
-        }
-        for r in rows
-    ]
+def products(company: Company = Depends(current_company)) -> DecimalJSONResponse:
+    """Şirketin ürünleri ve fiyat kademeleri (teklif formu için)."""
+    return DecimalJSONResponse(catalog.list_products(company))
 
 
 @router.get("/customers")
-def customers(company: Company = Depends(current_company)) -> list[dict]:
+def customers(company: Company = Depends(current_company)) -> DecimalJSONResponse:
     """Şirketin alıcıları ve alıcı indirimleri (teklif formu için)."""
-    with engine.connect() as conn:
-        rows = conn.execute(
-            text(
-                "SELECT id, name, discount_percent FROM customers WHERE company_id = :c ORDER BY id"
-            ),
-            {"c": company.id},
-        ).all()
-    return [{"id": r.id, "name": r.name, "discountPercent": r.discount_percent} for r in rows]
+    return DecimalJSONResponse(catalog.list_customers(company))

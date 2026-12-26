@@ -1,0 +1,79 @@
+"""Ana veri (depo, ürün, fiyat kademesi, alıcı) okumaları.
+
+Dönüş değerleri SQLAlchemy satırları değil sade sözlüklerdir; üst katmanlar
+veritabanı tiplerine bağımlı kalmaz.
+"""
+from sqlalchemy import Connection, text
+
+
+def list_warehouses(conn: Connection, company_id: str) -> list[dict]:
+    """Şirketin depoları, id sırasıyla."""
+    rows = conn.execute(
+        text("SELECT id, name FROM warehouses WHERE company_id = :c ORDER BY id"),
+        {"c": company_id},
+    ).all()
+    return [{"id": r.id, "name": r.name} for r in rows]
+
+
+def get_warehouse(conn: Connection, company_id: str, warehouse_id: str) -> dict | None:
+    """Tek depo; başka şirketin deposu da "yok" sayılır (None)."""
+    # Birincil anahtar (company_id, id) ile arama: indeksle tek satır.
+    row = conn.execute(
+        text("SELECT id, name FROM warehouses WHERE company_id = :c AND id = :id"),
+        {"c": company_id, "id": warehouse_id},
+    ).one_or_none()
+    return None if row is None else {"id": row.id, "name": row.name}
+
+
+def list_products(conn: Connection, company_id: str) -> list[dict]:
+    """Şirketin ürünleri ve her ürünün fiyat kademeleri (minQuantity artan sırada).
+
+    Ürün ve kademe iki ayrı sorguyla okunup bellekte birleştirilir; JOIN ile
+    her kademe için ürün satırını tekrar etmekten daha sade.
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT sku, name, pack_size, list_price, vat_percent
+              FROM products WHERE company_id = :c ORDER BY sku
+            """
+        ),
+        {"c": company_id},
+    ).all()
+    tiers = conn.execute(
+        text(
+            """
+            SELECT sku, min_quantity, discount_percent
+              FROM price_tiers WHERE company_id = :c ORDER BY sku, min_quantity
+            """
+        ),
+        {"c": company_id},
+    ).all()
+
+    by_sku: dict[str, list[dict]] = {}
+    for t in tiers:
+        by_sku.setdefault(t.sku, []).append(
+            {"minQuantity": t.min_quantity, "discountPercent": t.discount_percent}
+        )
+    return [
+        {
+            "sku": r.sku,
+            "name": r.name,
+            "packSize": r.pack_size,
+            "listPrice": r.list_price,
+            "vatPercent": r.vat_percent,
+            "priceTiers": by_sku.get(r.sku, []),
+        }
+        for r in rows
+    ]
+
+
+def list_customers(conn: Connection, company_id: str) -> list[dict]:
+    """Şirketin alıcıları ve alıcı indirimleri."""
+    rows = conn.execute(
+        text(
+            "SELECT id, name, discount_percent FROM customers WHERE company_id = :c ORDER BY id"
+        ),
+        {"c": company_id},
+    ).all()
+    return [{"id": r.id, "name": r.name, "discountPercent": r.discount_percent} for r in rows]
