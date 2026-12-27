@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.db import engine
+from app.domain.availability import available_units
 from app.domain.company import Company
 from app.repositories import catalog, stock
 from app.services.errors import NotFound
@@ -14,7 +15,7 @@ def get_stock(company: Company, warehouse_id: str, sku: str) -> dict:
     ait değilse 404 (varlığı da sızdırılmaz).
     Ürün geçerli ama henüz hiç hareketi yoksa (ya da hareketi işlenmeyi bekliyorsa)
     sıfır değerlerle döner.
-    Kullanılabilir stok = eldeki - rezerve.
+    Kural (karantina talebi): kullanılabilir = eldeki − rezerve − karantina; eksiyse 0.
     """
     with engine.connect() as conn:
         if catalog.get_warehouse(conn, company.id, warehouse_id) is None:
@@ -24,7 +25,7 @@ def get_stock(company: Company, warehouse_id: str, sku: str) -> dict:
         level = stock.get_level(conn, company.id, warehouse_id, sku)
 
     if level is None:
-        level = {"on_hand": 0, "reserved": 0, "stock_value": 0, "movement_count": 0}
+        level = {"on_hand": 0, "reserved": 0, "quarantined": 0, "stock_value": 0, "movement_count": 0}
     return _present(warehouse_id, sku, level)
 
 
@@ -38,15 +39,17 @@ def list_stock(company: Company, warehouse_id: str) -> list[dict]:
 
 
 def _present(warehouse_id: str, sku: str, level: dict) -> dict:
-    """API sözleşmesindeki alan adlarıyla stok kaydı."""
+    """API sözleşmesindeki alan adlarıyla stok kaydı (karantina talebiyle `quarantined` eklendi)."""
     on_hand = int(level["on_hand"])
     reserved = int(level["reserved"])
+    quarantined = int(level["quarantined"])
     return {
         "warehouseId": warehouse_id,
         "sku": sku,
         "onHand": on_hand,
         "reserved": reserved,
-        "available": on_hand - reserved,
+        "quarantined": quarantined,
+        "available": available_units(on_hand, reserved, quarantined),
         "stockValue": level["stock_value"],
         "movementCount": int(level["movement_count"]),
     }

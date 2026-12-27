@@ -212,7 +212,10 @@ def test_eksi_stok_sonrasi_transfer_ve_borcun_kapanmasi(db):
     ])
     drain()
     s = stock.get_stock(SIRKET_A, "ank", "CVT-100")
-    assert (s["onHand"], s["available"], s["stockValue"]) == (-6, -6, Decimal("0.00"))
+    # Karantina talebiyle BİLİNÇLİ değişti: eskiden available = eldeki − rezerve = −6 idi.
+    # Yeni kural "kullanılabilir = eldeki − rezerve − karantina; eksiyse 0" (kullanıcı kararı:
+    # kırpma karantina olmasa da her durumda). Eldeki −6 olarak kalır, kullanılabilir 0.
+    assert (s["onHand"], s["available"], s["stockValue"]) == (-6, 0, Decimal("0.00"))
     assert st("ist") == (4, Decimal("16.00"), 1)  # 4 x 4
 
     movements.ingest(SIRKET_A, [rec("n-r2", "ank", 10, 5, "2026-11-04T08:00:00Z")])
@@ -591,11 +594,14 @@ def test_http_stok_yaniti_alanlari_ve_sayi_tipleri(client, db):
     resp = client.get("/stock/ank/CVT-100", headers=KEY_A)
     assert resp.status_code == 200
     data = json.loads(resp.text, parse_float=Decimal)
-    assert set(data) == {"warehouseId", "sku", "onHand", "reserved", "available",
+    # Karantina talebiyle BİLİNÇLİ değişti: yanıta `quarantined` alanı eklendi
+    # (degisiklik-talebi/KARANTINA.md "Yanıt ve ekran").
+    assert set(data) == {"warehouseId", "sku", "onHand", "reserved", "quarantined", "available",
                          "stockValue", "movementCount"}
     # 17 koli x 12 = 204 adet @ 33.63/12 = 2.8025 ; çıkış 1 -> 203 x 2.8025 = 568.9075 -> 568.91
     assert data == {"warehouseId": "ank", "sku": "CVT-100", "onHand": 203, "reserved": 0,
-                    "available": 203, "stockValue": Decimal("568.91"), "movementCount": 2}
+                    "quarantined": 0, "available": 203, "stockValue": Decimal("568.91"),
+                    "movementCount": 2}
     assert '"stockValue":568.91' in resp.text
     assert '"onHand":203' in resp.text
 

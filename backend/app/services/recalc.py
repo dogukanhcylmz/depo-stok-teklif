@@ -77,6 +77,9 @@ def recalculate(conn: Connection, company_id: str, sku: str) -> None:
             # Kural: stok değeri yalnızca en sonda 2 haneye yuvarlanır.
             stock_value=round_half_up(st.value),
             movement_count=st.movement_count,
+            # Kural (karantina): karantina hareketlerden türer; on_hand gibi her hesapta
+            # baştan yazılır. Kullanılabilir stok okunurken bundan düşülür.
+            quarantined=st.quarantined,
             # Birim maliyet kesin kesir olarak saklanır (pay/payda); teklif maliyeti
             # bu partilerden yuvarlama kaybı olmadan hesaplanır.
             layers=[(layer.quantity, layer.unit_cost.numerator, layer.unit_cost.denominator)

@@ -3,6 +3,8 @@
 Bu tablolar hareketlerden yeniden üretilebilir; asıl kaynak `movements`'tır.
 İstisna: `stock_levels.reserved` hareketlerden türemez, yalnızca teklif kabul/iptal
 ile değişir; bu yüzden yeniden hesap onu ASLA ezmez.
+`stock_levels.quarantined` (karantina, migration 0005) ise on_hand gibi hareketlerden
+(Hold/Release) türer ve her yeniden hesapta yazılır.
 """
 from __future__ import annotations
 
@@ -21,12 +23,13 @@ class LevelWrite:
     stock_value: Decimal                   # en sonda 2 haneye yuvarlanmış
     movement_count: int
     layers: list[tuple[int, int, int]]     # (adet, birim maliyet payı, paydası), eskiden yeniye
+    quarantined: int = 0                   # karantinadaki adet (Hold/Release'ten türer)
 
 
 def write_recalculated(conn: Connection, company_id: str, sku: str, levels: list[LevelWrite]) -> None:
     """Bir ürünün tüm depolardaki sonucunu yazar.
 
-    - stock_levels upsert edilir; `reserved` sütunu korunur.
+    - stock_levels upsert edilir; `reserved` sütunu korunur, `quarantined` yazılır.
     - O ürünün partileri silinip yeniden yazılır (sonuç her seferinde baştan hesaplanır).
     - Satırlar warehouse_id SIRASIYLA kilitlenir: aynı satırları kilitleyen teklif
       kabulüyle aynı sırayı izlemek kilitlenmeyi (deadlock) önler.
@@ -37,12 +40,13 @@ def write_recalculated(conn: Connection, company_id: str, sku: str, levels: list
             text(
                 """
                 INSERT INTO stock_levels (company_id, warehouse_id, sku, on_hand,
-                                          stock_value, movement_count, updated_at)
-                VALUES (:c, :w, :sku, :on_hand, :value, :count, now())
+                                          stock_value, movement_count, quarantined, updated_at)
+                VALUES (:c, :w, :sku, :on_hand, :value, :count, :quarantined, now())
                 ON CONFLICT (company_id, warehouse_id, sku) DO UPDATE
                    SET on_hand = EXCLUDED.on_hand,
                        stock_value = EXCLUDED.stock_value,
                        movement_count = EXCLUDED.movement_count,
+                       quarantined = EXCLUDED.quarantined,
                        updated_at = now()
                    -- reserved bilerek güncellenmiyor: yalnızca kabul/iptal değiştirir.
                 """
@@ -54,6 +58,7 @@ def write_recalculated(conn: Connection, company_id: str, sku: str, levels: list
                 "on_hand": lv.on_hand,
                 "value": lv.stock_value,
                 "count": lv.movement_count,
+                "quarantined": lv.quarantined,
             },
         )
 
@@ -81,7 +86,7 @@ def get_level(conn: Connection, company_id: str, warehouse_id: str, sku: str) ->
     row = conn.execute(
         text(
             """
-            SELECT warehouse_id, sku, on_hand, reserved, stock_value, movement_count
+            SELECT warehouse_id, sku, on_hand, reserved, quarantined, stock_value, movement_count
               FROM stock_levels
              WHERE company_id = :c AND warehouse_id = :w AND sku = :sku
             """
@@ -102,6 +107,7 @@ def list_for_warehouse(conn: Connection, company_id: str, warehouse_id: str) -> 
             SELECT p.sku, p.name,
                    COALESCE(s.on_hand, 0)        AS on_hand,
                    COALESCE(s.reserved, 0)       AS reserved,
+                   COALESCE(s.quarantined, 0)    AS quarantined,
                    COALESCE(s.stock_value, 0)    AS stock_value,
                    COALESCE(s.movement_count, 0) AS movement_count
               FROM products p
@@ -146,11 +152,12 @@ def lock_levels(conn: Connection, company_id: str, warehouse_id: str, skus: list
     kabul-kabul ve kabul-yeniden hesap arasında kilitlenme (deadlock) oluşmaz.
 
     Hiç hareketi olmayan ürünün satırı yoktur; sözlükte bulunmaz (eldeki = 0).
+    Karantina da döner: kabul, kullanılabilir stoğu karantinayı düşerek hesaplar.
     """
     rows = conn.execute(
         text(
             """
-            SELECT sku, on_hand, reserved
+            SELECT sku, on_hand, reserved, quarantined
               FROM stock_levels
              WHERE company_id = :c AND warehouse_id = :w AND sku = ANY(:skus)
              ORDER BY sku
@@ -159,7 +166,8 @@ def lock_levels(conn: Connection, company_id: str, warehouse_id: str, skus: list
         ),
         {"c": company_id, "w": warehouse_id, "skus": sorted(set(skus))},
     ).all()
-    return {r.sku: {"on_hand": int(r.on_hand), "reserved": int(r.reserved)} for r in rows}
+    return {r.sku: {"on_hand": int(r.on_hand), "reserved": int(r.reserved),
+                    "quarantined": int(r.quarantined)} for r in rows}
 
 
 def add_reserved(conn: Connection, company_id: str, warehouse_id: str, sku: str, delta: int) -> None:
