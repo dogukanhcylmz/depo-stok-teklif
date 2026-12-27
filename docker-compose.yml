@@ -44,12 +44,25 @@ services:
 
   api1:
     <<: *api
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8081"]
+    # Kapanışta açık SSE bağlantıları beklenmez (3 sn); ekran kendisi yeniden bağlanır.
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8081", "--timeout-graceful-shutdown", "3"]
     ports:
       - "8081:8081"
 
   api2:
     <<: *api
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8082"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8082", "--timeout-graceful-shutdown", "3"]
     ports:
       - "8082:8082"
+
+  # Ekran (Vue 3 + PrimeVue), nginx ile sunulur: http://localhost:8080
+  # /api istekleri iki API kopyasına dağıtılır; /api/events canlı yayın (SSE).
+  web:
+    build: ./frontend
+    image: depo-stok-teklif-web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api1
+      - api2
+    restart: unless-stopped
