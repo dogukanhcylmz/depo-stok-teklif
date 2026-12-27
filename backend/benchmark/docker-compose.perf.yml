@@ -1,0 +1,13 @@
+# Performans ölçümü için AYRI ortam (sunum ortamına dokunmaz).
+# Kullanım: docker compose -p depo-perf -f ../docker-compose.yml -f benchmark/docker-compose.perf.yml up -d
+# Proje adı farklı olduğu için konteynerler (depo-perf-*) ve veritabanı volume'u ayrıdır.
+# Portlar !override ile DEĞİŞTİRİLİR (birleştirme eski portu da eklerdi -> sunum portlarıyla çakışırdı).
+services:
+  db:
+    ports: !reset []          # veritabanı dışarı açılmaz; sorgular docker exec psql ile
+  api1:
+    ports: !override ["18081:8081"]
+  api2:
+    ports: !override ["18082:8082"]
+  web:
+    ports: !override ["18080:80"]

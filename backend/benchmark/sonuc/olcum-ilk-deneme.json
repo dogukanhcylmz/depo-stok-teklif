@@ -1,0 +1,364 @@
+{
+  "baslangic": "2026-12-27T10:39:15.589722Z",
+  "makine": {
+    "docker_cpu": 12,
+    "docker_ram_gb": 7.7,
+    "docker_os": "Docker Desktop",
+    "host_cpu": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel",
+    "host_cekirdek": 12
+  },
+  "bosta": {
+    "sonuc": "20 sn boşta",
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 4.4,
+        "cpu_max": 40.2,
+        "ram_max_mb": 67.2,
+        "ornek": 10
+      },
+      "api2": {
+        "cpu_ort": 0.5,
+        "cpu_max": 0.6,
+        "ram_max_mb": 61.2,
+        "ornek": 10
+      },
+      "db": {
+        "cpu_ort": 0.2,
+        "cpu_max": 0.3,
+        "ram_max_mb": 67.3,
+        "ornek": 10
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.8,
+        "ornek": 10
+      }
+    }
+  },
+  "yansima_bosta": {
+    "sonuc": {
+      "ornek": 15,
+      "p50_ms": 101.2,
+      "p95_ms": 156.1
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 6.3,
+        "cpu_max": 6.3,
+        "ram_max_mb": 67.3,
+        "ornek": 1
+      },
+      "api2": {
+        "cpu_ort": 17.8,
+        "cpu_max": 17.8,
+        "ram_max_mb": 61.5,
+        "ornek": 1
+      },
+      "db": {
+        "cpu_ort": 14.8,
+        "cpu_max": 14.8,
+        "ram_max_mb": 72.5,
+        "ornek": 1
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.8,
+        "ornek": 1
+      }
+    }
+  },
+  "hareket_1x": {
+    "sonuc": {
+      "istenen_hiz": 10,
+      "sure_sn": 40.0,
+      "gonderilen": 400,
+      "movements": {
+        "basarili": 400,
+        "hata": 0,
+        "basarili_sn": 10.0,
+        "p50_ms": 54.4,
+        "p95_ms": 71.5,
+        "max_ms": 79.5
+      },
+      "yuk_sonrasi_bosalma_sn": 0.25,
+      "yuk_toplam_sn": 42.1,
+      "yansima_yukte": {
+        "ornek": 20,
+        "p50_ms": 82.8,
+        "p95_ms": 110.4
+      },
+      "toplam_hareket_sirket_a": 400
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 10.8,
+        "cpu_max": 15.9,
+        "ram_max_mb": 68.0,
+        "ornek": 20
+      },
+      "api2": {
+        "cpu_ort": 11.0,
+        "cpu_max": 17.5,
+        "ram_max_mb": 62.2,
+        "ornek": 20
+      },
+      "db": {
+        "cpu_ort": 17.1,
+        "cpu_max": 26.0,
+        "ram_max_mb": 80.8,
+        "ornek": 20
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.8,
+        "ornek": 20
+      }
+    }
+  },
+  "hareket_10x": {
+    "sonuc": {
+      "istenen_hiz": 100,
+      "sure_sn": 40.2,
+      "gonderilen": 4000,
+      "movements": {
+        "basarili": 4000,
+        "hata": 0,
+        "basarili_sn": 99.5,
+        "p50_ms": 92.2,
+        "p95_ms": 381.4,
+        "max_ms": 1258.6
+      },
+      "yuk_sonrasi_bosalma_sn": 0.28,
+      "yuk_toplam_sn": 42.8,
+      "yansima_yukte": {
+        "ornek": 18,
+        "p50_ms": 285.0,
+        "p95_ms": 821.4
+      },
+      "toplam_hareket_sirket_a": 4400
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 76.5,
+        "cpu_max": 89.3,
+        "ram_max_mb": 72.6,
+        "ornek": 22
+      },
+      "api2": {
+        "cpu_ort": 78.0,
+        "cpu_max": 95.3,
+        "ram_max_mb": 66.6,
+        "ornek": 22
+      },
+      "db": {
+        "cpu_ort": 86.9,
+        "cpu_max": 102.6,
+        "ram_max_mb": 157.8,
+        "ornek": 22
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.6,
+        "ornek": 22
+      }
+    }
+  },
+  "okuma_teklif_1x": {
+    "sonuc": {
+      "istenen_hiz": 10,
+      "sure_sn": 30.0,
+      "gonderilen": 300,
+      "get_stock": {
+        "basarili": 150,
+        "hata": 0,
+        "basarili_sn": 5.0,
+        "p50_ms": 8.5,
+        "p95_ms": 26.5,
+        "max_ms": 360.4
+      },
+      "post_quote": {
+        "basarili": 150,
+        "hata": 0,
+        "basarili_sn": 5.0,
+        "p50_ms": 67.7,
+        "p95_ms": 99.9,
+        "max_ms": 119.2
+      }
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 2.2,
+        "cpu_max": 3.2,
+        "ram_max_mb": 72.2,
+        "ornek": 14
+      },
+      "api2": {
+        "cpu_ort": 7.6,
+        "cpu_max": 10.2,
+        "ram_max_mb": 67.2,
+        "ornek": 14
+      },
+      "db": {
+        "cpu_ort": 5.4,
+        "cpu_max": 7.3,
+        "ram_max_mb": 127.3,
+        "ornek": 14
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.6,
+        "ornek": 14
+      }
+    }
+  },
+  "okuma_teklif_10x": {
+    "sonuc": {
+      "istenen_hiz": 100,
+      "sure_sn": 35.0,
+      "gonderilen": 3000,
+      "get_stock": {
+        "basarili": 1500,
+        "hata": 0,
+        "basarili_sn": 42.9,
+        "p50_ms": 8.2,
+        "p95_ms": 237.3,
+        "max_ms": 771.4
+      },
+      "post_quote": {
+        "basarili": 1500,
+        "hata": 0,
+        "basarili_sn": 42.9,
+        "p50_ms": 658.1,
+        "p95_ms": 1065.7,
+        "max_ms": 2501.9
+      }
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 12.0,
+        "cpu_max": 16.8,
+        "ram_max_mb": 71.9,
+        "ornek": 18
+      },
+      "api2": {
+        "cpu_ort": 117.5,
+        "cpu_max": 137.4,
+        "ram_max_mb": 77.5,
+        "ornek": 18
+      },
+      "db": {
+        "cpu_ort": 38.1,
+        "cpu_max": 51.9,
+        "ram_max_mb": 150.0,
+        "ornek": 18
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.6,
+        "ornek": 18
+      }
+    }
+  },
+  "eszamanli_kabul": {
+    "sonuc": {
+      "teklif": 20,
+      "teklif_basi_adet": 158,
+      "kullanilabilir_once": 1582,
+      "kabul_200": 10,
+      "red_409": 10,
+      "diger": [],
+      "toplam_sure_ms": 171.1,
+      "istek_p50_ms": 111.8,
+      "istek_max_ms": 154.7,
+      "rezerv_artisi": 1580,
+      "kullanilabilir_sonra": 2,
+      "stok_asilmadi": true
+    },
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 8.8,
+        "cpu_max": 8.8,
+        "ram_max_mb": 71.8,
+        "ornek": 1
+      },
+      "api2": {
+        "cpu_ort": 5.7,
+        "cpu_max": 5.7,
+        "ram_max_mb": 77.6,
+        "ornek": 1
+      },
+      "db": {
+        "cpu_ort": 25.1,
+        "cpu_max": 25.1,
+        "ram_max_mb": 127.6,
+        "ornek": 1
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.6,
+        "ornek": 1
+      }
+    }
+  },
+  "gecmis_uzunlugu": {
+    "sonuc": [
+      {
+        "gecmis_hareket": 100,
+        "yansima_p50_ms": 105.3,
+        "yansima_max_ms": 168.9,
+        "replay_sorgusu_ms": 0.18
+      },
+      {
+        "gecmis_hareket": 1000,
+        "yansima_p50_ms": 387.8,
+        "yansima_max_ms": 429.6,
+        "replay_sorgusu_ms": 0.61
+      },
+      {
+        "gecmis_hareket": 10000,
+        "yansima_p50_ms": 2988.0,
+        "yansima_max_ms": 3032.6,
+        "replay_sorgusu_ms": 10.09
+      }
+    ],
+    "kaynak": {
+      "api1": {
+        "cpu_ort": 43.3,
+        "cpu_max": 78.5,
+        "ram_max_mb": 80.5,
+        "ornek": 24
+      },
+      "api2": {
+        "cpu_ort": 25.6,
+        "cpu_max": 75.4,
+        "ram_max_mb": 84.2,
+        "ornek": 24
+      },
+      "db": {
+        "cpu_ort": 40.2,
+        "cpu_max": 58.1,
+        "ram_max_mb": 136.9,
+        "ornek": 24
+      },
+      "web": {
+        "cpu_ort": 0.0,
+        "cpu_max": 0.0,
+        "ram_max_mb": 12.6,
+        "ornek": 24
+      }
+    }
+  },
+  "explain_veri": {
+    "movements": 99401,
+    "quotes": 21670,
+    "replay_a_cvt100_satir": 29817
+  },
+  "bitis": "2026-12-27T10:43:22.238914Z"
+}
