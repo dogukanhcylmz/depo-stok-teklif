@@ -15,6 +15,7 @@ import os
 
 os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://depo:depo@localhost:5433/depo_test")
 os.environ.setdefault("WORKER_ENABLED", "0")
+os.environ.setdefault("LIVE_ENABLED", "0")  # canlı yayın testleri merkezi kendisi başlatır
 
 from pathlib import Path  # noqa: E402
 
