@@ -13,6 +13,10 @@ Kurallar (görev belgesi):
 - Sayım eksikse fark FIFO ile düşülür; fazlaysa fark depoda kalan en yeni
   partinin birim maliyetiyle eklenir.
 - Girişi henüz gelmemiş çıkış reddedilmez.
+- Karantina (değişiklik talebi, degisiklik-talebi/KARANTINA.md): Hold karantinaya
+  alır, Release çıkarır; Release o anda karantinadakinden fazlaysa karantina 0 olur.
+  Karantinadaki ürün eldeki stokta ve değerde kalır: Hold/Release partilere dokunmaz.
+  Issue, Transfer ve Count karantinayı değiştirmez.
 
 Varsayımlar:
 - Yetmeyen çıkış "borç" (deficit) olur; eldeki miktar eksiye iner, borcun değeri
@@ -21,6 +25,8 @@ Varsayımlar:
   kullanılır; hiç yoksa 0.
 - Transferde kaynakta parti yetmezse eksik kısım kaynakta borç olur, hedefe
   kaynağın son bilinen maliyetiyle (yoksa 0) girer.
+- Eldekinden fazla Hold sınırlanmaz (girişi geç gelen ürünün Hold'u önce işlenebilir);
+  kullanılabilir stok okunurken 0'a kırpılır. Transferde karantina kaynakta kalır.
 
 Değişmez: borç > 0 ise depoda parti yoktur.
 """
@@ -36,7 +42,9 @@ RECEIPT = "Receipt"  #ürün depoya girişi (mal kabul)
 ISSUE = "Issue"     #ürün depodan çıkışı
 TRANSFER = "Transfer"  #ürün depolar arasında transferi
 COUNT = "Count"     #stok sayımı
-MOVEMENT_TYPES = (RECEIPT, ISSUE, TRANSFER, COUNT)
+HOLD = "Hold"       # karantinaya alma (kalite kontrol bitene kadar kullanılamaz)
+RELEASE = "Release"  # karantinadan çıkarma
+MOVEMENT_TYPES = (RECEIPT, ISSUE, TRANSFER, COUNT, HOLD, RELEASE)
 
 
 @dataclass(frozen=True) #değiştirilemezd
@@ -63,6 +71,9 @@ class WarehouseStock:
     deficit: int = 0 #borç yani girişi gelmeden çıkan adett
     last_cost: Fraction | None = None
     movement_ids: set[str] = field(default_factory=set)
+    # Karantinadaki adet. on_hand'den AYRI tutulur ve ondan düşülmez: karantinadaki ürün
+    # rafta durur, eldeki stokta ve değerde kalır; yalnızca kullanılabilir stoğu azaltır.
+    quarantined: int = 0
 
     @property
     def on_hand(self) -> int:           # partilerin toplamı − borç
@@ -148,6 +159,19 @@ def replay(movements: Iterable[Movement]) -> dict[str, WarehouseStock]:
                     cost = source.last_cost or Fraction(0)
                 _put(source, [Layer(diff, cost)])
             # diff == 0: stok değişmez ama hareket yine sayılır (movement_ids'e eklendi).
+            # Kural: Count karantinayı değiştirmez (Issue ve Transfer de değiştirmez).
+
+        elif m.type == HOLD:
+            # Kural: Hold belirtilen miktarı karantinaya alır; partilere/değere dokunmaz.
+            # Varsayım (kullanıcı kararı): eldeki ile sınırlanmaz; girişi geç gelen ürünün
+            # Hold'u girişten önce işlenebilir ve sınır doğru hareketi bozardı.
+            source.quarantined += m.quantity_units
+
+        elif m.type == RELEASE:
+            # Kural: Release o anda karantinadakinden fazlaysa karantina 0 olur.
+            # "O anda" = occurredAt sırası; replay her seferinde baştan sıraladığı için
+            # geç gelen Hold/Release kırpmanın doğru ana göre yapılmasını sağlar.
+            source.quarantined = max(0, source.quarantined - m.quantity_units)
 
         else:
             raise ValueError(f"{m.movement_id}: bilinmeyen hareket türü {m.type!r}")

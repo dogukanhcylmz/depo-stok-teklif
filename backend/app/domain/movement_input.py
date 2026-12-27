@@ -8,7 +8,8 @@ olması diğerlerinin işlenmesini engellemez: her öğe ayrı ayrı doğrulanı
 böylece bu modül veritabanı olmadan test edilir.
 
 Kurallar:
-- Tür: Receipt, Issue, Transfer, Count. Birim: ADET veya KOLI.
+- Tür: Receipt, Issue, Transfer, Count, Hold, Release (Hold/Release: karantina
+  değişiklik talebi). Birim: ADET veya KOLI.
 - KOLI, ürünün packSize değeriyle adede çevrilir; stok her zaman adettir.
 - unitCost bildirilen birimin (adet veya koli) maliyetidir; yalnızca Receipt'te anlamlıdır.
 - Başka şirkete ait depo için gelen hareket işlenmez (şirketin depo listesinde yoktur).
@@ -131,7 +132,8 @@ def _validate(raw: Any, movement_id: str | None, warehouse_ids: set[str],
     unit_cost = None
     if mtype == RECEIPT:
         unit_cost = _cost(raw.get("unitCost"))
-    # Varsayım: Receipt dışındaki türlerde gelen unitCost yok sayılır (anlamı yok).
+    # Varsayım: Receipt dışındaki türlerde (Hold/Release dahil) gelen unitCost yok sayılır
+    # (anlamı yok). toWarehouseId de yalnızca Transfer'de okunur, diğerlerinde yok sayılır.
 
     occurred_at = _timestamp(raw.get("occurredAt"))
 
