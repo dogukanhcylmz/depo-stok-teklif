@@ -1,0 +1,31 @@
+-- Veri: hareket ve ürün sayısı (sirket-a)
+ hareket | urun | replay_satiri 
+---------+------+---------------
+  100019 |  203 |           500
+(1 row)
+
+=== 1) Replay (her yeniden hesapta): bir ürünün bütün hareketleri, occurredAt + movementId sırasıyla
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_movements_replay on movements  (cost=0.42..788.68 rows=488 width=55) (actual time=0.017..0.322 rows=500 loops=1)
+   Index Cond: ((company_id = 'sirket-a'::text) AND (sku = 'DOL-042'::text))
+   Buffers: shared hit=509
+ Planning:
+   Buffers: shared hit=36
+ Planning Time: 0.288 ms
+ Execution Time: 0.357 ms
+(7 rows)
+
+=== 2) GET /stock/{depo}/{sku} (stok okuma): stock_levels birincil anahtarı
+                                                QUERY PLAN                                                
+----------------------------------------------------------------------------------------------------------
+ Seq Scan on stock_levels  (cost=0.00..1.10 rows=1 width=34) (actual time=0.007..0.009 rows=1 loops=1)
+   Filter: ((company_id = 'sirket-a'::text) AND (warehouse_id = 'ank'::text) AND (sku = 'CVT-100'::text))
+   Rows Removed by Filter: 5
+   Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=35
+ Planning Time: 0.367 ms
+ Execution Time: 0.016 ms
+(8 rows)
+
