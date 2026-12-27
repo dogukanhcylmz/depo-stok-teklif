@@ -173,8 +173,12 @@ def test_accept_all_or_nothing_when_one_line_short(db):
     quotes.accept(SIRKET_A, "q-b")
     with pytest.raises(Conflict) as exc:
         quotes.accept(SIRKET_A, "q-a")
+    # Karantina talebiyle BİLİNÇLİ değişti: 409 gerekçesine `quarantined` eklendi
+    # (kullanıcı yetmezliğin karantinadan mı rezervden mi geldiğini görsün).
+    # available = 50 − 30 − 0 = 20
     assert exc.value.details["shortages"] == [
-        {"sku": "KLM-025", "requested": 30, "available": 20, "onHand": 50, "reserved": 30}
+        {"sku": "KLM-025", "requested": 30, "available": 20, "onHand": 50, "reserved": 30,
+         "quarantined": 0}
     ]
     assert level()["reserved"] == 0          # CVT satırı yeterliydi ama o da ayrılmadı
     assert level("KLM-025")["reserved"] == 30

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from app.db import engine
+from app.domain.availability import available_units
 from app.domain.company import Company
 from app.domain.fifo import Layer
 from app.domain.text import is_storable
@@ -157,9 +158,12 @@ def accept(company: Company, quote_id: str) -> dict:
 
     Kurallar:
     - Bir satır bile yetmiyorsa hiçbir şey ayrılmaz, 409 döner (transaction geri alınır).
-    - Kullanılabilir = eldeki - rezerve; yeni rezervasyon onu aşamaz.
+    - Kullanılabilir = eldeki − rezerve − karantina (eksiyse 0); yeni rezervasyon onu aşamaz.
+      Karantina değişiklik talebiyle eklendi: "Kabul, yeni kullanılabilir stoğa göre yapılır."
     - requiresApproval olan veya iptal edilmiş teklif kabul edilemez -> 409.
     - Tekrar çağrılabilir: zaten kabul edilmişse 2xx döner, stoğa ikinci kez dokunmaz.
+      Kural (karantina): daha önce kabul edilmiş teklif ve rezervasyonu bozulmaz; kabulden
+      sonra gelen Hold rezervi düşürmez, tekrar kabul de 409'a dönmez (aşağıdaki ilk dönüş).
     """
     _unstorable_id_is_not_found(quote_id)
     # Bekleyen yeniden hesap varsa önce işlenir: yeni gelmiş bir mal kabulü henüz
@@ -183,14 +187,20 @@ def accept(company: Company, quote_id: str) -> dict:
                            reasons=_approval_reasons(lines))
 
         need = _units_by_sku(lines)
+        # Karantina da bu kilitli satırdan okunur: yeniden hesap (Hold/Release) aynı satırı
+        # kilitleyerek yazar, dolayısıyla kabul ya güncel karantinayı görür ya da hesabın
+        # bitmesini bekler; yeni bir kilit kuralı gerekmez.
         levels = stock.lock_levels(conn, company.id, quote["warehouse_id"], list(need))
         shortages = []
         for sku, units in sorted(need.items()):
-            level = levels.get(sku, {"on_hand": 0, "reserved": 0})
-            available = level["on_hand"] - level["reserved"]
+            level = levels.get(sku, {"on_hand": 0, "reserved": 0, "quarantined": 0})
+            available = available_units(level["on_hand"], level["reserved"], level["quarantined"])
             if units > available:
-                shortages.append({"sku": sku, "requested": units, "available": max(available, 0),
-                                  "onHand": level["on_hand"], "reserved": level["reserved"]})
+                # Gerekçe ekranda gösterilir: kullanıcı yetmezliğin karantinadan mı
+                # rezervden mi kaynaklandığını görebilsin.
+                shortages.append({"sku": sku, "requested": units, "available": available,
+                                  "onHand": level["on_hand"], "reserved": level["reserved"],
+                                  "quarantined": level["quarantined"]})
         if shortages:
             # Hiçbir rezerv yazılmadı; with bloğundan istisnayla çıkış transaction'ı geri alır
             # ve stok satırı kilitleri bırakılır.
