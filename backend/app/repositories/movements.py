@@ -123,3 +123,53 @@ def count_for(conn: Connection, company_id: str) -> int:
     return conn.execute(
         text("SELECT count(*) FROM movements WHERE company_id = :c"), {"c": company_id}
     ).scalar_one()
+
+
+def list_for_warehouse_sku(conn: Connection, company_id: str, warehouse_id: str, sku: str,
+                           limit: int) -> list[dict[str, Any]]:
+    """Bir depodaki bir ürünü etkileyen hareketler, en yeniden eskiye (stok ekranı hareket özeti).
+
+    Depoyu etkileyen = deponun kendisinde olan hareket VEYA bu depoya gelen transfer
+    (transfer iki depoda da hareket sayısına girer; movementCount ile aynı tanım).
+    ix_movements_replay (company_id, sku, occurred_at, movement_id) şirket + ürün
+    filtresini ve sıralamayı karşılar; depo koşulu o ürünün satırları üzerinde süzülür.
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT movement_id, type, warehouse_id, to_warehouse_id, quantity, unit,
+                   quantity_units, unit_cost, occurred_at
+              FROM movements
+             WHERE company_id = :c AND sku = :sku
+               AND (warehouse_id = :w OR to_warehouse_id = :w)
+             ORDER BY occurred_at DESC, movement_id DESC
+             LIMIT :limit
+            """
+        ),
+        {"c": company_id, "sku": sku, "w": warehouse_id, "limit": limit},
+    ).all()
+    return [row._asdict() for row in rows]
+
+
+def count_by_type_for_warehouse_sku(conn: Connection, company_id: str, warehouse_id: str,
+                                    sku: str) -> dict[str, int]:
+    """Aynı tanımla hareket sayısı, türe göre (transfer bu depodan çıkış / bu depoya giriş ayrı).
+
+    Liste sınırlı olsa da özet sayılar tüm geçmişi kapsar.
+    """
+    rows = conn.execute(
+        text(
+            """
+            SELECT CASE WHEN type = 'Transfer' AND to_warehouse_id = :w THEN 'TransferIn'
+                        WHEN type = 'Transfer' THEN 'TransferOut'
+                        ELSE type END AS kind,
+                   count(*) AS n
+              FROM movements
+             WHERE company_id = :c AND sku = :sku
+               AND (warehouse_id = :w OR to_warehouse_id = :w)
+             GROUP BY kind
+            """
+        ),
+        {"c": company_id, "sku": sku, "w": warehouse_id},
+    ).all()
+    return {r.kind: int(r.n) for r in rows}
